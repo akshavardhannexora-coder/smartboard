@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel Test</title>
+<style>
+body{margin:0;padding:16px;font-family:Arial,sans-serif;background:#fff;color:#000;font-size:22px}
+h1{font-size:30px;margin:0 0 10px}
+.r{padding:6px 0;border-bottom:1px solid #ccc}
+.y{color:#0a7d27;font-weight:bold}.n{color:#c62828;font-weight:bold}
+#pad{width:100%;height:260px;border:3px solid #1565c0;background:#f5f5f5;touch-action:none;display:block;margin-top:12px}
+small{color:#555;font-size:16px}
+</style></head><body>
+<h1>Panel Test (page opened OK)</h1>
+<div id="out">Running tests...</div>
+<canvas id="pad" width="800" height="260"></canvas>
+<small>Write on the blue box with your finger or pen. Tell me if the line follows you with no delay.</small>
+<script>
+(function(){
+var out=document.getElementById('out'),h='';
+function row(name,ok){h+='<div class="r">'+name+': <span class="'+(ok?'y':'n')+'">'+(ok?'YES':'NO')+'</span></div>';}
+function js(code){try{new Function(code)();return true}catch(e){return false}}
+var m=/Chrome\/(\d+)/.exec(navigator.userAgent);
+h+='<div class="r"><b>Chrome version:</b> '+(m?m[1]:'not Chrome')+'</div>';
+h+='<div class="r"><b>Screen:</b> '+screen.width+' x '+screen.height+' | pixel ratio '+window.devicePixelRatio+'</div>';
+h+='<div class="r"><small>'+navigator.userAgent+'</small></div>';
+row('JavaScript: optional chaining (a?.b)',js('var a={};return a?.b'));
+row('JavaScript: nullish (a ?? b)',js('return null ?? 1'));
+row('JavaScript: class fields',js('class A{x=1}; new A()'));
+row('JavaScript: class static block',js('class A{static{}}'));
+row('JavaScript: Array.at()',typeof [].at==='function');
+row('JavaScript: Object.hasOwn()',typeof Object.hasOwn==='function');
+row('JavaScript: structuredClone()',typeof structuredClone==='function');
+row('Pointer events (touch/pen)',!!window.PointerEvent);
+row('getCoalescedEvents (smooth pen)',!!(window.PointerEvent&&PointerEvent.prototype.getCoalescedEvents));
+var ok=false;try{ok=!!(window.CSS&&CSS.supports&&CSS.supports('color','oklch(0.5 0.1 100)'))}catch(e){}
+row('CSS: new colours (oklch)',ok);
+var st=document.createElement('style');st.textContent='@layer a{#lt{width:7px}}';document.head.appendChild(st);
+var lt=document.createElement('div');lt.id='lt';lt.style.cssText='position:absolute;visibility:hidden';document.body.appendChild(lt);
+row('CSS: @layer',lt.offsetWidth===7);
+var c=document.createElement('canvas');row('Canvas 2D',!!(c.getContext&&c.getContext('2d')));
+row('Full screen',!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen));
+var ls=false;try{localStorage.setItem('t','1');ls=localStorage.getItem('t')==='1'}catch(e){}
+row('Saving in browser (localStorage)',ls);
+out.innerHTML=h;
+// simple pad
+var pad=document.getElementById('pad'),x=pad.getContext('2d'),d=false,lx=0,ly=0;
+x.lineWidth=5;x.lineCap='round';x.strokeStyle='#000';
+function pos(e){var r=pad.getBoundingClientRect();return{x:(e.clientX-r.left)*pad.width/r.width,y:(e.clientY-r.top)*pad.height/r.height}}
+pad.addEventListener('pointerdown',function(e){d=true;var p=pos(e);lx=p.x;ly=p.y;try{pad.setPointerCapture(e.pointerId)}catch(z){}});
+pad.addEventListener('pointermove',function(e){if(!d)return;var p=pos(e);x.beginPath();x.moveTo(lx,ly);x.lineTo(p.x,p.y);x.stroke();lx=p.x;ly=p.y});
+pad.addEventListener('pointerup',function(){d=false});
+})();
+</script></body></html>
